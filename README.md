@@ -6,11 +6,23 @@
 
 ---
 
-## Current Status: Phase 1 Complete (Multi-Modal Capture Engine)
+## Current Status: Phase 3 Complete (Archive & Organization System)
 
-This repository contains **Phase 0: Project Foundation** and **Phase 1: Multi-Modal Capture Engine**.
+This repository contains **Phase 0: Project Foundation**, **Phase 1: Multi-Modal Capture Engine**, **Phase 2: Supabase Backend Integration**, and **Phase 3: Archive & Organization System**.
 
-It includes full **Local Development & Vault Mode**, allowing anyone to clone, run, and test the entire multi-modal studio locally **without requiring a Supabase project or credentials**.
+It includes full **Local Development & Vault Mode**, allowing anyone to clone, run, and test the entire multi-modal studio and archive locally **without requiring a Supabase project or credentials**.
+
+---
+
+## Phase 3: Archive & Organization System
+
+- **Archive Browser (`/archive`)**: Server-paginated grid and list views across all active, archived, and trashed items with loading skeletons, empty states, and URL-preserved filter state.
+- **Database-Backed Search**: Debounced search across item titles, plain-text content, Markdown, and link descriptions, strictly scoped to the authenticated workspace.
+- **Composable Filters & Sorting**: Filter by content type (`text`, `audio`, `image`, `file`, `link`), status (`active`, `archived`, `trashed`), favorites, tags, collections, and date range, combined with 5 sort orders (`created_desc`, `updated_desc`, `created_asc`, `title_asc`, `title_desc`).
+- **Item Detail & Editing (`/archive/[id]`)**: Full content viewer (Tiptap editor for text/Markdown, signed-URL image preview, native audio player, secure file downloads, external links) with tag & collection pickers.
+- **Tags & Collections**: Workspace-scoped tag management (duplicate-name prevention) and manually curated collections. Deleting a tag or collection never deletes items.
+- **Favorites & Lifecycle**: Optimistic favorite toggling with rollback, Archive/Restore, soft-delete Trash (`deleted_at` preserving prior status), and confirmation-gated permanent deletion with storage cleanup.
+- **Bulk Actions**: Multi-select on current page for bulk archive, restore, trash, tagging, and collection assignment with partial-failure reporting (bulk permanent deletion is intentionally disallowed).
 
 ### Core Philosophy
 

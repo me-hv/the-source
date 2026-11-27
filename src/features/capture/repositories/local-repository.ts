@@ -17,27 +17,38 @@ interface LocalStoreData {
   assets: ItemAssetRow[];
 }
 
-const STORAGE_DIR = path.join(process.cwd(), ".local-storage");
-const DATA_FILE = path.join(STORAGE_DIR, "data.json");
-const ASSETS_DIR = path.join(STORAGE_DIR, "assets");
+function getStorageDir(): string {
+  return process.env.LOCAL_STORAGE_DIR || path.join(process.cwd(), ".local-storage");
+}
+
+function getDataFile(): string {
+  return path.join(getStorageDir(), "data.json");
+}
+
+function getAssetsDir(): string {
+  return path.join(getStorageDir(), "assets");
+}
 
 function ensureStorageDir(): void {
-  if (!fs.existsSync(STORAGE_DIR)) {
-    fs.mkdirSync(STORAGE_DIR, { recursive: true });
+  const storageDir = getStorageDir();
+  const assetsDir = getAssetsDir();
+  const dataFile = getDataFile();
+  if (!fs.existsSync(storageDir)) {
+    fs.mkdirSync(storageDir, { recursive: true });
   }
-  if (!fs.existsSync(ASSETS_DIR)) {
-    fs.mkdirSync(ASSETS_DIR, { recursive: true });
+  if (!fs.existsSync(assetsDir)) {
+    fs.mkdirSync(assetsDir, { recursive: true });
   }
-  if (!fs.existsSync(DATA_FILE)) {
+  if (!fs.existsSync(dataFile)) {
     const initialData: LocalStoreData = { items: [], assets: [] };
-    fs.writeFileSync(DATA_FILE, JSON.stringify(initialData, null, 2), "utf-8");
+    fs.writeFileSync(dataFile, JSON.stringify(initialData, null, 2), "utf-8");
   }
 }
 
 function readLocalData(): LocalStoreData {
   ensureStorageDir();
   try {
-    const content = fs.readFileSync(DATA_FILE, "utf-8");
+    const content = fs.readFileSync(getDataFile(), "utf-8");
     return JSON.parse(content) as LocalStoreData;
   } catch {
     return { items: [], assets: [] };
@@ -46,9 +57,10 @@ function readLocalData(): LocalStoreData {
 
 function writeLocalData(data: LocalStoreData): void {
   ensureStorageDir();
-  const tempFile = `${DATA_FILE}.${Date.now()}.tmp`;
+  const dataFile = getDataFile();
+  const tempFile = `${dataFile}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), "utf-8");
-  fs.renameSync(tempFile, DATA_FILE);
+  fs.renameSync(tempFile, dataFile);
 }
 
 function createDefaultItemRow(
@@ -89,7 +101,12 @@ export class LocalCaptureRepository implements CaptureRepository {
   async getItems(workspaceId: string, limit = 20): Promise<ItemWithAsset[]> {
     const data = readLocalData();
     const items = data.items
-      .filter((it) => it.workspace_id === workspaceId && it.status === "active")
+      .filter(
+        (it) =>
+          it.workspace_id === workspaceId &&
+          it.status === "active" &&
+          it.deleted_at === null
+      )
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, limit);
 
@@ -438,7 +455,7 @@ export class LocalCaptureRepository implements CaptureRepository {
     );
     for (const asset of itemAssets) {
       try {
-        const fullDiskPath = path.join(ASSETS_DIR, asset.storage_path);
+        const fullDiskPath = path.join(getAssetsDir(), asset.storage_path);
         if (fs.existsSync(fullDiskPath)) {
           fs.unlinkSync(fullDiskPath);
         }
@@ -466,7 +483,7 @@ export class LocalCaptureRepository implements CaptureRepository {
 
     if (storagePath) {
       try {
-        const fullDiskPath = path.join(ASSETS_DIR, storagePath);
+        const fullDiskPath = path.join(getAssetsDir(), storagePath);
         if (fs.existsSync(fullDiskPath)) {
           fs.unlinkSync(fullDiskPath);
         }
@@ -493,7 +510,7 @@ export class LocalCaptureRepository implements CaptureRepository {
    */
   async saveBinaryFile(storagePath: string, buffer: Buffer): Promise<void> {
     ensureStorageDir();
-    const fullPath = path.join(ASSETS_DIR, storagePath);
+    const fullPath = path.join(getAssetsDir(), storagePath);
     const dir = path.dirname(fullPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -507,7 +524,7 @@ export class LocalCaptureRepository implements CaptureRepository {
   getBinaryFilePath(storagePath: string): string | null {
     ensureStorageDir();
     const safePath = path.normalize(storagePath).replace(/^(\.\.(\/|\\|$))+/, "");
-    const fullPath = path.join(ASSETS_DIR, safePath);
+    const fullPath = path.join(getAssetsDir(), safePath);
     if (fs.existsSync(fullPath)) {
       return fullPath;
     }

@@ -21,6 +21,7 @@ export class SupabaseCaptureRepository implements CaptureRepository {
       .select("*")
       .eq("workspace_id", workspaceId)
       .eq("status", "active")
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(limit);
 

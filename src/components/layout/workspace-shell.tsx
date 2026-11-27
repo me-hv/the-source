@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { WorkspaceHeader } from "./workspace-header";
 import { QuickCaptureDialog } from "@/features/capture/components/quick-capture-dialog";
@@ -13,11 +14,14 @@ interface WorkspaceShellProps {
 }
 
 export function WorkspaceShell({ context, children }: WorkspaceShellProps) {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const { workspace, profile } = context;
 
   const quickCaptureOpen = useWorkspaceStore((state) => state.quickCaptureOpen);
   const setQuickCaptureOpen = useWorkspaceStore((state) => state.setQuickCaptureOpen);
+
+  const pageTitle = pathname.startsWith("/archive") ? "Archive" : "Overview";
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -31,7 +35,7 @@ export function WorkspaceShell({ context, children }: WorkspaceShellProps) {
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-x-hidden">
         <WorkspaceHeader
-          title="Overview"
+          title={pageTitle}
           workspaceName={workspace.name}
           displayName={profile.display_name}
           avatarUrl={profile.avatar_url}

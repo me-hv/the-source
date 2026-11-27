@@ -6,7 +6,8 @@ import type { Database } from "@/types/database.types";
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isAuthRoute = pathname.startsWith("/login") || pathname.startsWith("/signup");
-  const isProtectedRoute = pathname.startsWith("/overview");
+  const isProtectedRoute =
+    pathname.startsWith("/overview") || pathname.startsWith("/archive");
 
   // Local development mode: Authenticates via local development session cookie
   if (isLocalDataMode()) {

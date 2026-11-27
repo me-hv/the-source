@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { LocalCaptureRepository } from "@/features/capture/repositories/local-repository";
 import { getCaptureRepository } from "@/features/capture/repositories";
 import { getDataMode, isLocalDataMode } from "@/lib/config/data-mode";
 
-const STORAGE_DIR = path.join(process.cwd(), ".local-storage");
+const STORAGE_DIR = path.join(os.tmpdir(), `the-source-capture-test-${process.pid}`);
 const DATA_FILE = path.join(STORAGE_DIR, "data.json");
-const ASSETS_DIR = path.join(STORAGE_DIR, "assets");
 
 describe("Local Development Mode & Capture Repository", () => {
   const workspaceId = "00000000-0000-0000-0000-000000000002";
@@ -16,17 +16,18 @@ describe("Local Development Mode & Capture Repository", () => {
   let repo: LocalCaptureRepository;
 
   beforeEach(() => {
-    // Reset local data store before each test
-    if (fs.existsSync(DATA_FILE)) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify({ items: [], assets: [] }, null, 2), "utf-8");
+    process.env.LOCAL_STORAGE_DIR = STORAGE_DIR;
+    if (!fs.existsSync(STORAGE_DIR)) {
+      fs.mkdirSync(STORAGE_DIR, { recursive: true });
     }
+    fs.writeFileSync(DATA_FILE, JSON.stringify({ items: [], assets: [] }, null, 2), "utf-8");
     repo = new LocalCaptureRepository();
   });
 
   afterAll(() => {
-    // Clean up test data file
-    if (fs.existsSync(DATA_FILE)) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify({ items: [], assets: [] }, null, 2), "utf-8");
+    delete process.env.LOCAL_STORAGE_DIR;
+    if (fs.existsSync(STORAGE_DIR)) {
+      fs.rmSync(STORAGE_DIR, { recursive: true, force: true });
     }
   });
 

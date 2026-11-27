@@ -123,19 +123,29 @@ export function Sidebar({ workspaceName, isOpen = true, onClose }: SidebarProps)
             </kbd>
           </button>
 
-          {/* Coming Soon Placeholders */}
-          <div
-            className="flex cursor-not-allowed items-center justify-between rounded-md px-2.5 py-2 text-xs font-normal text-muted-foreground/40 transition-colors"
-            title="Coming soon in a future phase"
+          {/* Archive (Phase 3 Enabled) */}
+          <Link
+            href="/archive"
+            onClick={onClose}
+            className={cn(
+              "flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium transition-colors",
+              pathname.startsWith("/archive")
+                ? "bg-sidebar-accent text-sidebar-accent-foreground font-semibold"
+                : "text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
+            )}
           >
             <div className="flex items-center space-x-2.5">
-              <Archive className="h-4 w-4 opacity-50" />
+              <Archive
+                className={cn(
+                  "h-4 w-4",
+                  pathname.startsWith("/archive")
+                    ? "text-primary"
+                    : "text-muted-foreground"
+                )}
+              />
               <span>Archive</span>
             </div>
-            <span className="rounded border border-border/40 bg-secondary/30 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground/50">
-              Soon
-            </span>
-          </div>
+          </Link>
 
           <div
             className="flex cursor-not-allowed items-center justify-between rounded-md px-2.5 py-2 text-xs font-normal text-muted-foreground/40 transition-colors"
