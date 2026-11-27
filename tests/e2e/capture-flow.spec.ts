@@ -119,4 +119,31 @@ test.describe("THE SOURCE — Local Development & Multi-Modal Capture UI", () =>
     await dialog.locator("button:has-text('Note / Draft')").click();
     await expect(page.locator("input#note-title")).toHaveValue("Unsaved Verse Draft");
   });
+
+  test("edits an existing capture and persists changes across reload", async ({ page }) => {
+    await page.goto("/login");
+    await page.click("text=Enter Studio Directly (Local Mode)");
+    await expect(page).toHaveURL(/.*overview/);
+
+    // Create a note first
+    await page.keyboard.press("Control+KeyK");
+    const dialog = page.locator("[role='dialog']");
+    await expect(dialog).toBeVisible();
+    await page.fill("input#note-title", "Original Verse");
+    await page.locator(".ProseMirror").fill("Initial line");
+    await page.click("button:has-text('Save Note')");
+    await expect(dialog).not.toBeVisible();
+
+    // Click Edit button on the newly created capture
+    await page.getByRole("button", { name: "Edit Original Verse" }).click();
+    const editDialog = page.locator("[role='dialog']");
+    await expect(editDialog).toBeVisible();
+    await page.fill("input#edit-capture-title", "Edited Verse Title");
+    await page.click("button:has-text('Save Changes')");
+    await expect(editDialog).not.toBeVisible();
+
+    // Reload page and confirm persistence
+    await page.reload();
+    await expect(page.locator("text=Edited Verse Title").first()).toBeVisible();
+  });
 });

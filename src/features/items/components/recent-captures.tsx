@@ -9,8 +9,10 @@ import {
   Link as LinkIcon,
   ExternalLink,
   Plus,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EditCaptureDialog } from "./edit-capture-dialog";
 import type { ItemWithAsset } from "../types";
 
 interface RecentCapturesProps {
@@ -19,6 +21,7 @@ interface RecentCapturesProps {
 }
 
 export function RecentCaptures({ items, onTriggerCapture }: RecentCapturesProps) {
+  const [editingItem, setEditingItem] = React.useState<ItemWithAsset | null>(null);
   const getItemIcon = (contentType: string) => {
     switch (contentType) {
       case "audio":
@@ -115,9 +118,20 @@ export function RecentCaptures({ items, onTriggerCapture }: RecentCapturesProps)
                       {item.content_type}
                     </span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground/60">
-                    {formatDate(item.created_at)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-muted-foreground/60">
+                      {formatDate(item.created_at)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingItem(item)}
+                      className="rounded p-1 text-muted-foreground/60 hover:bg-secondary hover:text-foreground transition-colors"
+                      aria-label={`Edit ${item.title || "capture"}`}
+                      title="Edit capture"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Title */}
@@ -182,6 +196,14 @@ export function RecentCaptures({ items, onTriggerCapture }: RecentCapturesProps)
           );
         })}
       </div>
+
+      <EditCaptureDialog
+        item={editingItem}
+        open={editingItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingItem(null);
+        }}
+      />
     </div>
   );
 }

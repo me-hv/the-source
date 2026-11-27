@@ -78,6 +78,23 @@ export const linkCaptureSchema = z.object({
 
 export type LinkCaptureInput = z.input<typeof linkCaptureSchema>;
 
+export const updateItemSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .max(200, "Title must be under 200 characters")
+    .optional(),
+  content: z.string().optional(),
+  richContent: z.record(z.string(), z.any()).optional(),
+  contentMarkdown: z.string().optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
+  status: z.enum(["active", "archived", "draft"]).optional(),
+});
+
+export type UpdateItemInput = z.input<typeof updateItemSchema>;
+
+export const itemStatusSchema = z.enum(["active", "archived", "draft"]);
+
 export const fileMetaSchema = z.object({
   title: z
     .string()

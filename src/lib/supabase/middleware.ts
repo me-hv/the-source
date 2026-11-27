@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isLocalDataMode } from "@/lib/config/data-mode";
+import { getSupabaseConfig, isLocalDataMode } from "@/lib/config/data-mode";
 import type { Database } from "@/types/database.types";
 
 export async function updateSession(request: NextRequest) {
@@ -33,8 +33,7 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co";
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "placeholder-anon-key";
+  const { url: supabaseUrl, publishableKey: supabaseAnonKey } = getSupabaseConfig();
 
   const supabase = createServerClient<Database>(
     supabaseUrl,

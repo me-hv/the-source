@@ -6,6 +6,7 @@ import type {
   TextCaptureInput,
   LinkCaptureInput,
   FileMetaInput,
+  UpdateItemInput,
 } from "../validation/capture";
 import type { ItemRow, ItemAssetRow, ItemWithAsset } from "@/features/items/types";
 import type { Json, ItemKind, ItemStatus } from "@/types/database.types";
@@ -371,6 +372,89 @@ export class LocalCaptureRepository implements CaptureRepository {
     const pathWorkspaceId = storagePath.split("/")[0];
     if (pathWorkspaceId !== workspaceId) return null;
     return `/api/local-storage/content?path=${encodeURIComponent(storagePath)}`;
+  }
+
+  async updateItem(
+    itemId: string,
+    workspaceId: string,
+    input: UpdateItemInput
+  ): Promise<ItemRow> {
+    const data = readLocalData();
+    const index = data.items.findIndex(
+      (it) => it.id === itemId && it.workspace_id === workspaceId
+    );
+    if (index === -1) {
+      throw new Error("Capture not found in workspace");
+    }
+
+    const current = data.items[index];
+    const now = new Date().toISOString();
+
+    const updated: ItemRow = {
+      ...current,
+      title:
+        input.title !== undefined
+          ? input.title.trim() || "Untitled"
+          : current.title,
+      content: input.content !== undefined ? input.content : current.content,
+      rich_content:
+        input.richContent !== undefined
+          ? (input.richContent as unknown as Json)
+          : current.rich_content,
+      content_markdown:
+        input.contentMarkdown !== undefined
+          ? input.contentMarkdown
+          : current.content_markdown,
+      metadata:
+        input.metadata !== undefined
+          ? (input.metadata as unknown as Json)
+          : current.metadata,
+      status: input.status !== undefined ? input.status : current.status,
+      updated_at: now,
+    };
+
+    data.items[index] = updated;
+    writeLocalData(data);
+    return updated;
+  }
+
+  async updateItemStatus(
+    itemId: string,
+    workspaceId: string,
+    status: ItemStatus
+  ): Promise<ItemRow> {
+    return this.updateItem(itemId, workspaceId, { status });
+  }
+
+  async deleteItem(itemId: string, workspaceId: string): Promise<boolean> {
+    const data = readLocalData();
+    const existing = data.items.find(
+      (it) => it.id === itemId && it.workspace_id === workspaceId
+    );
+    if (!existing) return false;
+
+    const itemAssets = data.assets.filter(
+      (a) => a.item_id === itemId && a.workspace_id === workspaceId
+    );
+    for (const asset of itemAssets) {
+      try {
+        const fullDiskPath = path.join(ASSETS_DIR, asset.storage_path);
+        if (fs.existsSync(fullDiskPath)) {
+          fs.unlinkSync(fullDiskPath);
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+
+    data.assets = data.assets.filter(
+      (a) => !(a.item_id === itemId && a.workspace_id === workspaceId)
+    );
+    data.items = data.items.filter(
+      (it) => !(it.id === itemId && it.workspace_id === workspaceId)
+    );
+    writeLocalData(data);
+    return true;
   }
 
   async deleteIncomplete(

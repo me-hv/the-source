@@ -1,7 +1,13 @@
 // @vitest-environment node
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { updateSession } from "@/lib/supabase/middleware";
 import { NextRequest } from "next/server";
+
+beforeEach(() => {
+  process.env.NEXT_PUBLIC_DATA_MODE = "supabase";
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_key";
+});
 
 // Mock @supabase/ssr
 vi.mock("@supabase/ssr", () => ({

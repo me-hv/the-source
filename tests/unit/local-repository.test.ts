@@ -211,4 +211,31 @@ describe("Local Development Mode & Capture Repository", () => {
     const items = await repo.getItems(workspaceId);
     expect(items.find((i) => i.id === prep.itemId)).toBeUndefined();
   });
+
+  it("updates an existing item, changes status, and deletes it with asset cleanup", async () => {
+    const item = await repo.saveTextItem(
+      {
+        title: "Initial Hook",
+        content: "First pass",
+        status: "active",
+      },
+      workspaceId,
+      userId
+    );
+
+    const updated = await repo.updateItem(item.id, workspaceId, {
+      title: "Refined Hook",
+      content: "Second pass with harmonies",
+    });
+    expect(updated.title).toBe("Refined Hook");
+    expect(updated.content).toBe("Second pass with harmonies");
+
+    const archived = await repo.updateItemStatus(item.id, workspaceId, "archived");
+    expect(archived.status).toBe("archived");
+    expect(await repo.getItems(workspaceId)).toHaveLength(0);
+
+    const deleted = await repo.deleteItem(item.id, workspaceId);
+    expect(deleted).toBe(true);
+    expect(await repo.getItem(item.id, workspaceId)).toBeNull();
+  });
 });

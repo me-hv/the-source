@@ -47,20 +47,44 @@ THE SOURCE includes a clean repository abstraction layer (`CaptureRepository`) w
 ### Production Safety Guard
 Local development mode is strictly safeguarded: if deployed to a production environment (e.g. `VERCEL_ENV === "production"`), the application throws an explicit configuration error preventing accidental mock execution in live deployments.
 
-### Connecting a Remote Supabase Project Later
+### Connecting a Remote Supabase Project
 
-When ready to connect a live Supabase backend:
-1. Update `.env.local`:
+When connecting to a hosted Supabase backend:
+
+1. **Create / Restore your Supabase Project** in the [Supabase Dashboard](https://supabase.com/dashboard).
+2. **Configure `.env.local`** (never commit `.env.local` or secrets):
    ```env
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
    NEXT_PUBLIC_DATA_MODE=supabase
-   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+   NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
    ```
-2. Apply the version-controlled migration:
+   > **Note**: When `NEXT_PUBLIC_DATA_MODE=supabase`, the application strictly validates `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and never silently falls back to local storage.
+3. **Configure Authentication**:
+   - In Supabase Dashboard → **Authentication → URL Configuration**, set **Site URL** to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to **Redirect URLs**.
+   - Enable Email/Password provider under **Authentication → Providers**.
+4. **Inspect & Apply Database Migrations Safely**:
+   - Compare local and remote migration history before pushing (on IPv4-only networks, use the **Session Pooler** connection string from Dashboard → *Connect*):
+     ```bash
+     npx supabase migration list --db-url "<session-pooler-url>"
+     ```
+   - Apply pending migrations:
+     ```bash
+     npx supabase db push --db-url "<session-pooler-url>"
+     ```
+   - This provisions all 9 core tables (`profiles`, `workspaces`, `items`, `item_assets`, `tags`, `item_tags`, `collections`, `collection_items`, `item_connections`), triggers (`handle_new_user`, `set_updated_at`, `items_search_vector_update`), RLS policies, and the private `source-assets` Storage bucket (50 MB limit).
+5. **Regenerate TypeScript Database Types**:
    ```bash
-   npx supabase db push
+   npx supabase gen types typescript --remote=<project-ref> > src/types/database.types.ts
    ```
-3. The application switches seamlessly to remote Supabase Auth, PostgreSQL RLS, and private Supabase Storage without code alterations.
+6. **Row Level Security (RLS) & Storage Isolation**:
+   - Every core table enforces `RLS` scoped to `auth.uid()` / `public.is_workspace_owner(workspace_id)`.
+   - `source-assets` is a **private** bucket (`public = false`) with a 50 MB limit and path-prefix RLS (`workspace_id/item_id/filename`). Assets are accessed exclusively via short-lived signed URLs.
+
+### Troubleshooting
+- **`Project must be active and healthy.`**: Free-tier Supabase projects pause after inactivity. Restore the project in the Supabase Dashboard before running migrations or type generation.
+- **`DbConfigIpv6Error`**: Your local network does not support IPv6 for direct `db.<ref>.supabase.co` connections. Pass the IPv4 **Session Pooler** URI via `--db-url`.
+- **`Missing required Supabase configuration`**: Ensure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`, or switch `NEXT_PUBLIC_DATA_MODE=local`.
 
 ---
 

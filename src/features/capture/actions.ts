@@ -7,12 +7,16 @@ import {
   textCaptureSchema,
   linkCaptureSchema,
   fileMetaSchema,
+  updateItemSchema,
+  itemStatusSchema,
   isSafePublicUrl,
   ALL_ALLOWED_MIME_TYPES,
   type TextCaptureInput,
   type LinkCaptureInput,
   type FileMetaInput,
+  type UpdateItemInput,
 } from "./validation/capture";
+import type { ItemStatus } from "@/types/database.types";
 import type { CaptureResult, LinkMetadataResult } from "./types";
 
 function getErrorMessage(err: unknown, fallback: string): string {
@@ -339,5 +343,83 @@ export async function deleteIncompleteCaptureAction(
     return { success: ok };
   } catch {
     return { success: false };
+  }
+}
+
+/**
+ * Updates an existing capture's title, content, metadata, or status.
+ */
+export async function updateCaptureAction(
+  itemId: string,
+  input: UpdateItemInput
+): Promise<CaptureResult> {
+  const context = await getCurrentWorkspaceContext();
+  if (!context) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const parsed = updateItemSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Invalid update payload",
+    };
+  }
+
+  try {
+    const repo = getCaptureRepository();
+    const item = await repo.updateItem(itemId, context.workspace.id, parsed.data);
+    revalidatePath("/overview");
+    return { success: true, item };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to update capture") };
+  }
+}
+
+/**
+ * Updates the lifecycle status ('active' | 'archived' | 'draft') of an item.
+ */
+export async function updateItemStatusAction(
+  itemId: string,
+  status: ItemStatus
+): Promise<CaptureResult> {
+  const context = await getCurrentWorkspaceContext();
+  if (!context) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const parsed = itemStatusSchema.safeParse(status);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid item status" };
+  }
+
+  try {
+    const repo = getCaptureRepository();
+    const item = await repo.updateItemStatus(itemId, context.workspace.id, parsed.data);
+    revalidatePath("/overview");
+    return { success: true, item };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to update status") };
+  }
+}
+
+/**
+ * Deletes an item and any associated storage asset from the workspace.
+ */
+export async function deleteCaptureAction(
+  itemId: string
+): Promise<{ success: boolean; error?: string }> {
+  const context = await getCurrentWorkspaceContext();
+  if (!context) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  try {
+    const repo = getCaptureRepository();
+    const ok = await repo.deleteItem(itemId, context.workspace.id);
+    revalidatePath("/overview");
+    return { success: ok };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, "Failed to delete capture") };
   }
 }

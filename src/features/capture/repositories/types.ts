@@ -1,8 +1,10 @@
 import type { ItemRow, ItemAssetRow, ItemWithAsset } from "@/features/items/types";
+import type { ItemStatus } from "@/types/database.types";
 import type {
   TextCaptureInput,
   LinkCaptureInput,
   FileMetaInput,
+  UpdateItemInput,
 } from "../validation/capture";
 
 export interface CaptureRepository {
@@ -69,6 +71,29 @@ export interface CaptureRepository {
    * Generates a preview or signed URL for an asset.
    */
   getSignedUrl(storagePath: string, workspaceId: string): Promise<string | null>;
+
+  /**
+   * Updates an existing item's title, content, metadata, or status within the workspace.
+   */
+  updateItem(
+    itemId: string,
+    workspaceId: string,
+    input: UpdateItemInput
+  ): Promise<ItemRow>;
+
+  /**
+   * Updates an item's lifecycle status ('active' | 'archived' | 'draft').
+   */
+  updateItemStatus(
+    itemId: string,
+    workspaceId: string,
+    status: ItemStatus
+  ): Promise<ItemRow>;
+
+  /**
+   * Deletes an item and any associated storage asset within the workspace.
+   */
+  deleteItem(itemId: string, workspaceId: string): Promise<boolean>;
 
   /**
    * Cleans up incomplete storage objects and draft items if upload fails.

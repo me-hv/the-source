@@ -4,10 +4,13 @@ import type {
   TextCaptureInput,
   LinkCaptureInput,
   FileMetaInput,
+  UpdateItemInput,
 } from "../validation/capture";
 import type { ItemRow, ItemAssetRow, ItemWithAsset } from "@/features/items/types";
-import type { Json } from "@/types/database.types";
+import type { Database, ItemStatus, Json } from "@/types/database.types";
 import type { CaptureRepository } from "./types";
+
+type DatabaseItemUpdate = Database["public"]["Tables"]["items"]["Update"];
 
 export class SupabaseCaptureRepository implements CaptureRepository {
   async getItems(workspaceId: string, limit = 20): Promise<ItemWithAsset[]> {
@@ -359,6 +362,92 @@ export class SupabaseCaptureRepository implements CaptureRepository {
 
     if (error || !data) return null;
     return data.signedUrl;
+  }
+
+  async updateItem(
+    itemId: string,
+    workspaceId: string,
+    input: UpdateItemInput
+  ): Promise<ItemRow> {
+    const supabase = await createClient();
+    const updatePayload: DatabaseItemUpdate = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (input.title !== undefined) {
+      updatePayload.title = input.title.trim() || "Untitled";
+    }
+    if (input.content !== undefined) {
+      updatePayload.content = input.content;
+    }
+    if (input.richContent !== undefined) {
+      updatePayload.rich_content = input.richContent as unknown as Json;
+    }
+    if (input.contentMarkdown !== undefined) {
+      updatePayload.content_markdown = input.contentMarkdown;
+    }
+    if (input.metadata !== undefined) {
+      updatePayload.metadata = input.metadata as unknown as Json;
+    }
+    if (input.status !== undefined) {
+      updatePayload.status = input.status;
+    }
+
+    const { data: updated, error } = await supabase
+      .from("items")
+      .update(updatePayload)
+      .eq("id", itemId)
+      .eq("workspace_id", workspaceId)
+      .select("*")
+      .single();
+
+    if (error || !updated) {
+      throw new Error(error?.message || "Failed to update capture");
+    }
+
+    return updated;
+  }
+
+  async updateItemStatus(
+    itemId: string,
+    workspaceId: string,
+    status: ItemStatus
+  ): Promise<ItemRow> {
+    return this.updateItem(itemId, workspaceId, { status });
+  }
+
+  async deleteItem(itemId: string, workspaceId: string): Promise<boolean> {
+    const supabase = await createClient();
+
+    const { data: assets } = await supabase
+      .from("item_assets")
+      .select("storage_path")
+      .eq("item_id", itemId)
+      .eq("workspace_id", workspaceId);
+
+    if (assets && assets.length > 0) {
+      const paths = assets.map((a) => a.storage_path).filter(Boolean);
+      if (paths.length > 0) {
+        const { error: storageError } = await supabase.storage
+          .from("source-assets")
+          .remove(paths);
+        if (storageError) {
+          throw new Error(`Failed to remove storage asset: ${storageError.message}`);
+        }
+      }
+    }
+
+    const { error } = await supabase
+      .from("items")
+      .delete()
+      .eq("id", itemId)
+      .eq("workspace_id", workspaceId);
+
+    if (error) {
+      throw new Error(error.message || "Failed to delete capture");
+    }
+
+    return true;
   }
 
   async deleteIncomplete(
